@@ -1,0 +1,72 @@
+{
+  "AMD_FY2023_10K": {
+    "snapshot_id": "AMD_FY2023_10K",
+    "ticker": "AMD",
+    "company_name": "ADVANCED MICRO DEVICES INC",
+    "cik": "0000002488",
+    "accession_number": "0000002488-24-000012",
+    "form_type": "10-K",
+    "fiscal_year": 2023,
+    "fiscal_year_end": "2023-12-30",
+    "filing_date": "2024-01-31",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248824000012/amd-20231230.htm",
+    "local_html_path": "D:\\Users\\wgs\\Desktop\\filing-diff-verifier\\data\\snapshots\\AMD_FY2023_10K.htm",
+    "content_sha256": "8d5f19a3acc077eed590c57e355189f790ac6ff4b443881993584164094b8840"
+  },
+  "AMD_FY2024_10K": {
+    "snapshot_id": "AMD_FY2024_10K",
+    "ticker": "AMD",
+    "company_name": "ADVANCED MICRO DEVICES INC",
+    "cik": "0000002488",
+    "accession_number": "0000002488-25-000012",
+    "form_type": "10-K",
+    "fiscal_year": 2024,
+    "fiscal_year_end": "2024-12-28",
+    "filing_date": "2025-02-05",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000012/amd-20241228.htm",
+    "local_html_path": "D:\\Users\\wgs\\Desktop\\filing-diff-verifier\\data\\snapshots\\AMD_FY2024_10K.htm",
+    "content_sha256": "743ca34722ca5a8f99ba8dcd7098c425bf060b3f72fbf763bd475680e7ee7fcb"
+  },
+  "AMD_FY2025_10K": {
+    "snapshot_id": "AMD_FY2025_10K",
+    "ticker": "AMD",
+    "company_name": "ADVANCED MICRO DEVICES INC",
+    "cik": "0000002488",
+    "accession_number": "0000002488-26-000018",
+    "form_type": "10-K",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-12-27",
+    "filing_date": "2026-02-04",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+    "local_html_path": "D:\\Users\\wgs\\Desktop\\filing-diff-verifier\\data\\snapshots\\AMD_FY2025_10K.htm",
+    "content_sha256": "a1a71a753d6526ba4fa9d736af92aecb3ff75105b10a4568394f308912ac3d4b"
+  },
+  "NVDA_FY2025_10K": {
+    "snapshot_id": "NVDA_FY2025_10K",
+    "ticker": "NVDA",
+    "company_name": "NVIDIA CORP",
+    "cik": "0001045810",
+    "accession_number": "0001045810-25-000023",
+    "form_type": "10-K",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-01-26",
+    "filing_date": "2025-02-26",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm",
+    "local_html_path": "D:\\Users\\wgs\\Desktop\\filing-diff-verifier\\data\\snapshots\\NVDA_FY2025_10K.htm",
+    "content_sha256": "2bde2747cb8afbfd8c6d52968c8ff772789f9b62bd950387ffb8c5e834b78b0d"
+  },
+  "NVDA_FY2026_10K": {
+    "snapshot_id": "NVDA_FY2026_10K",
+    "ticker": "NVDA",
+    "company_name": "NVIDIA CORP",
+    "cik": "0001045810",
+    "accession_number": "0001045810-26-000021",
+    "form_type": "10-K",
+    "fiscal_year": 2026,
+    "fiscal_year_end": "2026-01-25",
+    "filing_date": "2026-02-25",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "local_html_path": "D:\\Users\\wgs\\Desktop\\filing-diff-verifier\\data\\snapshots\\NVDA_FY2026_10K.htm",
+    "content_sha256": "1c3ef66b6d09c6ed83a49d9447703c3954c195b754446856240978248e4928e5"
+  }
+}

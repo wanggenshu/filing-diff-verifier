@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "filing-diff-verifier"
+version = "0.1.0"
+description = "SEC 10-K Segment Disclosure Inter-Period Change & Evidence Verifier (Route C v0.1)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.12",
+    "httpx>=0.27",
+    "lxml>=5.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "starlette>=0.38",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = [".", "src"]
+include = ["filing_diff*", "filing_diff_verifier*"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "src"]
+testpaths = ["tests"]

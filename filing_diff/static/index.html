@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEC 10-K 分部披露跨期核对复核台 (Route C v0.1)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>SEC 10-K 分部披露跨期核对工作台</h1>
+      <p class="subtitle">只提供带出处、待人工复核的变化候选 · 系统三态判定与 PO 人工审核严格分离</p>
+    </div>
+    <div class="controls">
+      <select id="reportSelect"></select>
+      <button id="exportBtn" class="btn-secondary">导出可追溯审计 JSON</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="evidence_supports_change">支持变化</button>
+        <button class="filter-btn" data-filter="evidence_supports_no_change">支持无变化</button>
+        <button class="filter-btn" data-filter="insufficient_evidence">证据不足</button>
+      </div>
+      <div id="checkList" class="check-list"></div>
+    </aside>
+
+    <section class="detail" id="detailPane">
+      <div class="empty-state">请从左侧选择一条核对项查看双期原文与数值核验详情。</div>
+    </section>
+  </main>
+
+  <script src="/static/review.js"></script>
+</body>
+</html>

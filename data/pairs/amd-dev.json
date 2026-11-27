@@ -1,0 +1,95 @@
+{
+  "pair_id": "amd-fy2024-vs-fy2025",
+  "ticker": "AMD",
+  "split": "dev",
+  "old_filing": {
+    "filing_id": "AMD_FY2024_10K",
+    "ticker": "AMD",
+    "company_name": "ADVANCED MICRO DEVICES INC",
+    "cik": "0000002488",
+    "accession_number": "0000002488-25-000012",
+    "fiscal_year": 2024,
+    "fiscal_year_end": "2024-12-28",
+    "filing_date": "2025-02-05",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248825000012/amd-20241228.htm",
+    "html_path": "data/snapshots/AMD_FY2024_10K.htm",
+    "content_sha256": "743ca34722ca5a8f99ba8dcd7098c425bf060b3f72fbf763bd475680e7ee7fcb",
+    "note_locator": {
+      "heading_pattern": "NOTE\\s+4\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Reporting",
+      "end_heading_pattern": "NOTE\\s+5\\s*[\\u2013\\u2014\\-:]?",
+      "expected_segments": ["Data Center", "Client", "Gaming", "Embedded"],
+      "table_keywords": ["Net revenue", "Data Center", "Total net revenue"]
+    }
+  },
+  "new_filing": {
+    "filing_id": "AMD_FY2025_10K",
+    "ticker": "AMD",
+    "company_name": "ADVANCED MICRO DEVICES INC",
+    "cik": "0000002488",
+    "accession_number": "0000002488-26-000018",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-12-27",
+    "filing_date": "2026-02-04",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000018/amd-20251227.htm",
+    "html_path": "data/snapshots/AMD_FY2025_10K.htm",
+    "content_sha256": "a1a71a753d6526ba4fa9d736af92aecb3ff75105b10a4568394f308912ac3d4b",
+    "note_locator": {
+      "heading_pattern": "NOTE\\s+4\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Reporting",
+      "end_heading_pattern": "NOTE\\s+5\\s*[\\u2013\\u2014\\-:]?",
+      "expected_segments": ["Data Center", "Client and Gaming", "Client", "Gaming", "Embedded"],
+      "table_keywords": ["Net revenue", "Data Center", "Total net revenue"]
+    }
+  },
+  "checks": [
+    {
+      "check_id": "amd_chk_01_client_gaming_merge",
+      "title": "Client 与 Gaming 分部合并为 Client and Gaming 报告分部",
+      "segment_old": "Client",
+      "segment_new": "Client and Gaming",
+      "metric": "revenue",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true,
+      "notes": "FY2024 报告披露 4 个报告分部（含独立 Client 和 Gaming）；FY2025 合并为 3 个报告分部（Client and Gaming），并在表格中同时列示 Client/Gaming 子项与 Total Client and Gaming。"
+    },
+    {
+      "check_id": "amd_chk_02_data_center_no_change",
+      "title": "Data Center 分部 FY2024 比较收入与披露口径一致性",
+      "segment_old": "Data Center",
+      "segment_new": "Data Center",
+      "metric": "revenue",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true,
+      "notes": "两期 10-K 中 Data Center 的 FY2024 收入均为 $12,579M，口径一致。"
+    },
+    {
+      "check_id": "amd_chk_03_embedded_no_change",
+      "title": "Embedded 分部 FY2024 比较收入与披露口径一致性",
+      "segment_old": "Embedded",
+      "segment_new": "Embedded",
+      "metric": "revenue",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true,
+      "notes": "两期 10-K 中 Embedded 的 FY2024 收入均为 $3,557M，口径一致。"
+    },
+    {
+      "check_id": "amd_chk_04_client_subline_comparability",
+      "title": "Client 由独立报告分部转为 Client and Gaming 下属单独披露子项（列报变化）",
+      "segment_old": "Client",
+      "segment_new": "Client",
+      "metric": "revenue",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true,
+      "notes": "Client FY2024 金额仍为 $7,054M，但 FY2025 Note 4 明确披露其不再作为独立报告分部，而是作为 Client and Gaming 分部下属子项继续单独披露。"
+    },
+    {
+      "check_id": "amd_chk_05_nonexistent_segment_insufficient",
+      "title": "未披露分部（Automotive）跨期核对（预期证据不足）",
+      "segment_old": "Automotive",
+      "segment_new": "Automotive",
+      "metric": "revenue",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true,
+      "notes": "两期分部附注均未单列 Automotive 分部收入，系统必须诚实判定为 insufficient_evidence。"
+    }
+  ]
+}

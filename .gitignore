@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+*.sqlite
+*.db
+artifacts/
+data/snapshots/*.htm
+data/snapshots/*.html
+!data/snapshots/manifest.json
+reports/*.json
+reports/*.md

@@ -1,0 +1,66 @@
+{
+  "pair_id": "amd-fy2024-vs-fy2025",
+  "split": "dev",
+  "items": [
+    {
+      "check_id": "amd_chk_01_client_gaming_merge",
+      "expected_verdict": "evidence_supports_change",
+      "expected_change_type": "segment_merge_or_split",
+      "expected_old_value": "7054",
+      "expected_new_value": "9649",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": true,
+      "support_keywords_old": ["four reportable segments", "Client segment", "Gaming segment"],
+      "support_keywords_new": ["three", "Client and Gaming segment"]
+    },
+    {
+      "check_id": "amd_chk_02_data_center_no_change",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "12579",
+      "expected_new_value": "12579",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Data Center", "12,579"],
+      "support_keywords_new": ["Data Center", "12,579"]
+    },
+    {
+      "check_id": "amd_chk_03_embedded_no_change",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "3557",
+      "expected_new_value": "3557",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Embedded", "3,557"],
+      "support_keywords_new": ["Embedded", "3,557"]
+    },
+    {
+      "check_id": "amd_chk_04_client_subline_comparability",
+      "expected_verdict": "evidence_supports_change",
+      "expected_change_type": "presentation_change",
+      "expected_old_value": "7054",
+      "expected_new_value": "7054",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": true,
+      "support_keywords_old": ["Client", "7,054"],
+      "support_keywords_new": ["Client", "7,054", "separately disclose"]
+    },
+    {
+      "check_id": "amd_chk_05_nonexistent_segment_insufficient",
+      "expected_verdict": "insufficient_evidence",
+      "expected_change_type": "insufficient_evidence",
+      "expected_old_value": null,
+      "expected_new_value": null,
+      "expected_unit": null,
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": [],
+      "support_keywords_new": []
+    }
+  ]
+}

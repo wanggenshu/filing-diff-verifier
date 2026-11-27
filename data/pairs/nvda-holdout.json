@@ -1,0 +1,85 @@
+{
+  "pair_id": "nvda-fy2025-vs-fy2026",
+  "ticker": "NVDA",
+  "split": "holdout",
+  "old_filing": {
+    "filing_id": "NVDA_FY2025_10K",
+    "ticker": "NVDA",
+    "company_name": "NVIDIA CORP",
+    "cik": "0001045810",
+    "accession_number": "0001045810-25-000023",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-01-26",
+    "filing_date": "2025-02-26",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm",
+    "html_path": "data/snapshots/NVDA_FY2025_10K.htm",
+    "content_sha256": "2bde2747cb8afbfd8c6d52968c8ff772789f9b62bd950387ffb8c5e834b78b0d",
+    "note_locator": {
+      "heading_pattern": "Note\\s+16\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Information",
+      "end_heading_pattern": "Note\\s+17\\s*[\\u2013\\u2014\\-:]?",
+      "expected_segments": ["Compute & Networking", "Graphics", "All Other"],
+      "table_keywords": ["Compute & Networking", "Graphics", "Revenue"]
+    }
+  },
+  "new_filing": {
+    "filing_id": "NVDA_FY2026_10K",
+    "ticker": "NVDA",
+    "company_name": "NVIDIA CORP",
+    "cik": "0001045810",
+    "accession_number": "0001045810-26-000021",
+    "fiscal_year": 2026,
+    "fiscal_year_end": "2026-01-25",
+    "filing_date": "2026-02-25",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "html_path": "data/snapshots/NVDA_FY2026_10K.htm",
+    "content_sha256": "1c3ef66b6d09c6ed83a49d9447703c3954c195b754446856240978248e4928e5",
+    "note_locator": {
+      "heading_pattern": "Note\\s+16\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Information",
+      "end_heading_pattern": "Note\\s+17\\s*[\\u2013\\u2014\\-:]?",
+      "expected_segments": ["Compute & Networking", "Graphics"],
+      "table_keywords": ["Compute & Networking", "Graphics", "Revenue"]
+    }
+  },
+  "checks": [
+    {
+      "check_id": "nvda_chk_01_compute_networking_no_change",
+      "title": "Compute & Networking 分部 FY2025 比较收入一致性",
+      "segment_old": "Compute & Networking",
+      "segment_new": "Compute & Networking",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true,
+      "notes": "两期 10-K 中 Compute & Networking 的 FY2025 收入均为 $116,193M。"
+    },
+    {
+      "check_id": "nvda_chk_02_graphics_no_change",
+      "title": "Graphics 分部 FY2025 比较收入一致性",
+      "segment_old": "Graphics",
+      "segment_new": "Graphics",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true,
+      "notes": "两期 10-K 中 Graphics 的 FY2025 收入均为 $14,304M。"
+    },
+    {
+      "check_id": "nvda_chk_03_all_other_table_presentation",
+      "title": "All Other 列从主分部汇总表中移除（列报形式变更）",
+      "segment_old": "All Other",
+      "segment_new": "All Other",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true,
+      "notes": "FY2025 主表含 All Other 与 Consolidated 列；FY2026 主表改为 Compute & Networking、Graphics、Total 三列，未分配费用移至单独调节项。"
+    },
+    {
+      "check_id": "nvda_chk_04_missing_segment_insufficient",
+      "title": "未披露分部（Automotive）跨期核对（预期证据不足）",
+      "segment_old": "Automotive",
+      "segment_new": "Automotive",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true,
+      "notes": "两期 Note 16 均未把 Automotive 作为报告分部单列收入，必须判为 insufficient_evidence。"
+    }
+  ]
+}
