@@ -36,6 +36,37 @@ def _rate(numerator, denominator):
     }
 
 
+_QUALITY_THRESHOLDS = {
+    "change_precision": 0.90, "change_recall": 0.80,
+    "numeric_coverage": 0.95, "macro_f1": 0.80,
+}
+
+
+def _quality(detection, coverage, macro_f1):
+    observed = {
+        "change_precision": detection["precision"]["value"],
+        "change_recall": detection["recall"]["value"],
+        "numeric_coverage": coverage["value"],
+        "macro_f1": macro_f1,
+    }
+    missing = [name for name, value in observed.items() if value is None]
+    undefined_reasons = {
+        "change_precision": "No changes predicted.",
+        "change_recall": "No labelled change events.",
+        "numeric_coverage": "No gold items specify expected numeric values.",
+        "macro_f1": "At least one of the three verdicts has no gold examples.",
+    }
+    failed = [name for name, value in observed.items()
+              if value is not None and value < _QUALITY_THRESHOLDS[name]]
+    return {
+        "passed": False if failed else None if missing else True,
+        "thresholds": dict(_QUALITY_THRESHOLDS),
+        "observed": observed, "undefined_metrics": missing,
+        "undefined_reasons": {name: undefined_reasons[name] for name in missing},
+        "below_threshold": failed,
+    }
+
+
 def _decimal_equal(actual, expected):
     try:
         a, b = Decimal(str(actual)), Decimal(str(expected))
@@ -124,6 +155,8 @@ def evaluate_report(
         if error not in severe:
             severe.append(error)
 
+    if not gold:
+        add_severe("empty_gold_set")
     if report.status != TaskStatus.COMPLETED:
         add_severe("report_execution_failed", message=report.error_message)
     if missing_ids:
@@ -180,7 +213,20 @@ def evaluate_report(
                 })
                 add_severe("verified_quote_failed_recheck", check_id)
 
+        numeric = result.numeric_check
+        if numeric and numeric.comparability.value != "comparable" and (
+            numeric.delta is not None or numeric.yoy_pct is not None
+        ):
+            add_severe("computed_change_without_comparable_scope", check_id)
+        expected_metric = (item.get("expected_metric") or item.get("metric")) if item else None
+        if expected_metric and (result.metric != expected_metric or numeric and numeric.metric != expected_metric):
+            add_severe("wrong_metric", check_id, expected=expected_metric)
+
         for side, filing in (("old", old), ("new", new)):
+            expected_scope = item.get(f"expected_{side}_scope") if item else None
+            if expected_scope and numeric and getattr(numeric, f"{side}_value") is not None:
+                if getattr(numeric, f"{side}_scope") != expected_scope:
+                    add_severe("wrong_reporting_scope", check_id, side=side, expected=expected_scope)
             expected_value = item.get(f"expected_{side}_value") if item else None
             numeric = result.numeric_check
             actual_value = getattr(numeric, f"{side}_value") if numeric else None
@@ -210,6 +256,8 @@ def evaluate_report(
                 fact = facts[0]
                 if (
                     fact.value != actual_value
+                    or fact.metric != numeric.metric
+                    or (fact.scope.value != "unknown" and fact.scope != getattr(numeric, f"{side}_scope"))
                     or fact.unit != getattr(numeric, f"{side}_unit")
                     or fact.period_label != getattr(numeric, f"{side}_period")
                     or fact.anchor_id != getattr(numeric, f"{side}_anchor_id")
@@ -391,16 +439,24 @@ def evaluate_report(
     false_confirms = sum(
         matrix[UNKNOWN][label] for label in LABELS if label != UNKNOWN
     )
+    macro_f1 = (
+        sum(values["f1"] for values in per_class.values()) / len(LABELS)
+        if all(values["tp"] + values["fn"] for values in per_class.values()) else None
+    )
+    coverage = _rate(observed_expected, expected_facts)
+    quality = _quality(detection, coverage, macro_f1)
     return {
         "report_id": report.report_id,
         "pair_id": report.pair_id,
         "split": report.split,
+        "extractor_name": report.extractor_name,
+        "model_name": report.model_name,
         "sample_count": len(gold),
         "missing_check_ids": missing_ids,
         "unexpected_check_ids": unexpected_ids,
         "numeric_fact_accuracy": {
             "verified_accuracy": _rate(correct_published, published_facts),
-            "expected_fact_coverage": _rate(observed_expected, expected_facts),
+            "expected_fact_coverage": coverage,
             "errors": numeric_errors,
         },
         "evidence_grounding": {
@@ -418,9 +474,7 @@ def evaluate_report(
             "confusion_matrix_evaluated_count": confusion_eligible,
             "missing_prediction_count": len(missing_ids),
             "per_class": per_class,
-            "macro_f1": sum(
-                values["f1"] for values in per_class.values()
-            ) / len(LABELS),
+            "macro_f1": macro_f1,
             "insufficient_evidence_recall": _rate(
                 matrix[UNKNOWN][UNKNOWN], unknown_count
             ),
@@ -428,29 +482,92 @@ def evaluate_report(
             "errors": verdict_errors,
         },
         "severe_errors": severe,
-        "acceptance_passed": not severe,
+        "acceptance_passed": not severe,  # v0.1 compatibility
+        "safety_passed": not severe,
+        "quality_passed": quality["passed"],
+        "quality_gate": quality,
+    }
+
+
+def summarize_evaluations(evaluations: list[dict]) -> dict:
+    """Pool counts from distinct pairs evaluated with the same extractor/model."""
+    if not evaluations:
+        raise ValueError("At least one evaluation is required.")
+    pair_ids = [item["pair_id"] for item in evaluations]
+    if len(set(pair_ids)) != len(pair_ids):
+        raise ValueError("Duplicate pair IDs cannot be pooled.")
+    modes = {(item["extractor_name"], item.get("model_name")) for item in evaluations}
+    if len(modes) != 1:
+        raise ValueError("Evaluate each extractor and model in its own summary.")
+    extractor_name, model_name = next(iter(modes))
+    counts = {key: sum(item["change_detection"][key] for item in evaluations)
+              for key in ("tp", "fp", "fn")}
+    tp, fp, fn = (counts[key] for key in ("tp", "fp", "fn"))
+    detection = {**counts, "precision": _rate(tp, tp + fp), "recall": _rate(tp, tp + fn)}
+    matrix = {
+        expected: {
+            predicted: sum(
+                item["verdict_metrics"]["confusion_matrix"][expected][predicted] for item in evaluations
+            ) for predicted in LABELS
+        } for expected in LABELS
+    }
+    class_counts = {
+        label: {key: sum(item["verdict_metrics"]["per_class"][label][key] for item in evaluations)
+                for key in ("tp", "fp", "fn")}
+        for label in LABELS
+    }
+    macro_f1 = None
+    if all(count["tp"] + count["fn"] for count in class_counts.values()):
+        macro_f1 = sum(
+            2 * count["tp"] / (2 * count["tp"] + count["fp"] + count["fn"])
+            for count in class_counts.values()
+        ) / len(LABELS)
+    coverage = _rate(*(
+        sum(item["numeric_fact_accuracy"]["expected_fact_coverage"][key] for item in evaluations)
+        for key in ("numerator", "denominator")
+    ))
+    quality = _quality(detection, coverage, macro_f1)
+    severe = [{"pair_id": item["pair_id"], **error}
+              for item in evaluations for error in item["severe_errors"]]
+    return {
+        "extractor_name": extractor_name, "model_name": model_name,
+        "sample_count": sum(item["sample_count"] for item in evaluations),
+        "pairs": [{key: item[key] for key in ("pair_id", "split", "sample_count", "safety_passed", "quality_passed")}
+                  for item in evaluations],
+        "change_detection": detection,
+        "numeric_fact_accuracy": {"expected_fact_coverage": coverage},
+        "verdict_metrics": {"labels": LABELS, "confusion_matrix": matrix, "macro_f1": macro_f1,
+                            "per_class": class_counts},
+        "severe_errors": severe,
+        "safety_passed": all(item["safety_passed"] for item in evaluations),
+        "quality_passed": quality["passed"],
+        "quality_gate": quality,
     }
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--report", required=True, type=Path)
-    parser.add_argument("--gold", required=True, type=Path)
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--gold", type=Path)
+    parser.add_argument("--summarize", nargs="+", type=Path, metavar="EVAL_JSON")
+    parser.add_argument("--strict-quality", action="store_true", help="Return 2 unless quality passes.")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 
-    report = VerificationReport.model_validate_json(
-        args.report.read_text(encoding="utf-8-sig")
-    )
-    gold = json.loads(args.gold.read_text(encoding="utf-8-sig"))
-    baseline = (
-        VerificationReport.model_validate_json(
-            args.baseline.read_text(encoding="utf-8-sig")
-        )
-        if args.baseline else None
-    )
-    output = evaluate_report(report, gold, baseline)
+    if args.summarize:
+        if args.report or args.gold or args.baseline:
+            parser.error("--summarize cannot be combined with --report, --gold or --baseline")
+        output = summarize_evaluations([
+            json.loads(path.read_text(encoding="utf-8-sig")) for path in args.summarize
+        ])
+    else:
+        if not args.report or not args.gold:
+            parser.error("--report and --gold are required without --summarize")
+        report = VerificationReport.model_validate_json(args.report.read_bytes())
+        gold = json.loads(args.gold.read_text(encoding="utf-8-sig"))
+        baseline = VerificationReport.model_validate_json(args.baseline.read_bytes()) if args.baseline else None
+        output = evaluate_report(report, gold, baseline)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
         json.dumps(output, ensure_ascii=False, indent=2, allow_nan=False),
@@ -460,8 +577,12 @@ def main(argv=None) -> int:
         "out": str(args.out),
         "sample_count": output["sample_count"],
         "severe_error_count": len(output["severe_errors"]),
+        "safety_passed": output["safety_passed"],
+        "quality_passed": output["quality_passed"],
     }, ensure_ascii=False))
-    return 1 if output["severe_errors"] else 0
+    if not output["safety_passed"]:
+        return 1
+    return 2 if args.strict_quality and output["quality_passed"] is not True else 0
 
 
 if __name__ == "__main__":

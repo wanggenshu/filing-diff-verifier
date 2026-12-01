@@ -11,6 +11,7 @@ from .schemas import (
     CheckResult,
     CheckSpec,
     EvidenceValidation,
+    FactScope,
     NumericCheck,
     NumericComparability,
     ParsedFiling,
@@ -95,6 +96,10 @@ def _numeric_supported(numeric, old, new, left, right) -> bool:
         fact = facts[0]
         if (
             fact.filing_id != filing.snapshot.filing_id
+            or fact.metric != numeric.metric
+            or not fact.ixbrl_verified
+            or fact.scope == FactScope.UNKNOWN
+            or fact.scope != getattr(numeric, f"{side}_scope")
             or fact.value != getattr(numeric, f"{side}_value")
             or fact.unit != getattr(numeric, f"{side}_unit")
             or fact.period_label != getattr(numeric, f"{side}_period")
@@ -150,7 +155,7 @@ def _narrative_supported(candidate, check, old, new, left, right) -> bool:
     """A conservative lexical gate, not a semantic entailment proof."""
     patterns = {
         ChangeType.SEGMENT_RENAME:
-            r"\b(?:renamed|name changed|formerly known as)\b",
+            r"\b(?:renamed|name changed|formerly)\b",
         ChangeType.SEGMENT_MERGE_OR_SPLIT:
             r"\b(?:merged|merging|combined|combining|split)\b",
         ChangeType.SEGMENT_RECLASSIFICATION_RESTATED:
@@ -163,7 +168,7 @@ def _narrative_supported(candidate, check, old, new, left, right) -> bool:
     if pattern is None or not check.segment_old or not check.segment_new:
         return False
     same_subject = check.segment_old.casefold() == check.segment_new.casefold()
-    if candidate.change_type == ChangeType.SEGMENT_MERGE_OR_SPLIT and same_subject:
+    if candidate.change_type in {ChangeType.SEGMENT_RENAME, ChangeType.SEGMENT_MERGE_OR_SPLIT} and same_subject:
         return False
     if candidate.change_type == ChangeType.PRESENTATION_CHANGE and same_subject and (
         _table_presentation_supported(check, old, new, left, right)
@@ -203,9 +208,26 @@ def _narrative_supported(candidate, check, old, new, left, right) -> bool:
             for item in right if _valid(item) and item.ref.anchor_id in new_paragraphs
             for sentence in re.split(r"(?<=[.!?])\s+", normalize_quote(item.ref.exact_quote))
         )
+    def supports_change(sentence: str) -> bool:
+        if not mentions(sentence, check.segment_new) or not re.search(pattern, sentence, re.I):
+            return False
+        if candidate.change_type != ChangeType.SEGMENT_RENAME:
+            return True
+        if not mentions(sentence, check.segment_old):
+            return False
+        # Bind "formerly" to these two names, rather than another changed label.
+        if re.search(r"\bformerly\b", sentence, re.I):
+            new_name = re.escape(check.segment_new)
+            old_name = re.escape(check.segment_old)
+            return bool(re.search(
+                rf"(?<!\w){new_name}(?:\s*[(,]\s*|\s+)(?:was\s+)?"
+                rf"formerly\s+(?:known as\s+)?{old_name}(?!\w)",
+                sentence, re.I,
+            ))
+        return True
+
     return any(
-        mentions(sentence, check.segment_new)
-        and re.search(pattern, sentence, re.I)
+        supports_change(sentence)
         for item in right
         if _valid(item) and item.ref.anchor_id in new_paragraphs
         for sentence in re.split(
@@ -242,6 +264,7 @@ def verify_checks(
         result = CheckResult(
             check_id=check.check_id,
             title=check.title,
+            metric=check.metric,
             system_verdict=UNKNOWN,
             change_type=ChangeType.INSUFFICIENT_EVIDENCE,
             summary="Insufficient evidence for this registered check.",
@@ -287,11 +310,7 @@ def verify_checks(
             result.failure_reasons.append("duplicate_numeric_checks")
         if set(candidate.referenced_fact_ids) - known_ids:
             result.failure_reasons.append("unknown_referenced_fact_id")
-        if (
-            numeric is not None
-            and numeric.is_reclassification_risk
-            and candidate.claims_growth_despite_reclass
-        ):
+        if candidate.claims_growth_despite_reclass:
             result.failure_reasons.append(
                 "reclassification_misrepresented_as_growth"
             )

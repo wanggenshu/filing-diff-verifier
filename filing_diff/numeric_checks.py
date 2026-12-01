@@ -6,6 +6,7 @@ import re
 
 from .schemas import (
     CheckSpec,
+    FactScope,
     NumericCheck,
     NumericComparability,
     NumericFact,
@@ -22,15 +23,18 @@ def _find_fact(
     segment: str | None,
     metric: str,
     period: str | None,
+    scope: FactScope | None,
 ) -> tuple[NumericFact | None, str]:
     if not segment or not period:
         return None, "A segment and historical fiscal period must be specified."
 
     matches = [
         fact for fact in filing.facts
-        if _key(fact.segment) == _key(segment)
-        and fact.metric == metric
-        and fact.period_label == period
+        if fact.metric == metric and fact.period_label == period
+        and (scope is None or fact.scope == scope)
+        and _key(segment) in {_key(fact.segment), _key(fact.row_label), _key(fact.col_header)}
+        # Metric row or fiscal period headers aren't subject aliases.
+        and (_key(fact.segment) == _key(segment) or _key(segment) in _TOTAL_ALIASES)
     ]
     if not matches:
         return None, f"No fact found for {segment}, {metric}, {period}."
@@ -38,6 +42,7 @@ def _find_fact(
     identities = {
         (
             fact.value,
+            fact.scope,
             fact.unit,
             fact.scale,
             fact.period_start,
@@ -75,6 +80,11 @@ def _dimensions(fact: NumericFact) -> frozenset[tuple[str, str]]:
     return frozenset(pairs)
 
 
+_TOTAL_ALIASES = {
+    "consolidated", "total", "totalnetrevenue", "totaloperatingincome", "totaloperatingsegments",
+}
+
+
 def _reporting_scope_matches(old: NumericFact, new: NumericFact) -> bool:
     """Require matched segment identity and all disclosed dimensional qualifiers."""
     if _key(old.segment) != _key(new.segment):
@@ -83,7 +93,9 @@ def _reporting_scope_matches(old: NumericFact, new: NumericFact) -> bool:
         return False
     if not _dimensions(old):
         # Undimensioned consolidated totals are the only allowed empty scope.
-        return old.segment == new.segment == "Total net revenue"
+        return old.scope in {
+            FactScope.CONSOLIDATED, FactScope.REPORTABLE_SEGMENTS_TOTAL, FactScope.UNALLOCATED,
+        }
     return True
 
 
@@ -117,10 +129,10 @@ def check_numeric(
     output = []
     for check in checks:
         a, a_error = _find_fact(
-            old, check.segment_old, check.metric, check.historical_period
+            old, check.segment_old, check.metric, check.historical_period, check.old_scope,
         )
         b, b_error = _find_fact(
-            new, check.segment_new, check.metric, check.historical_period
+            new, check.segment_new, check.metric, check.historical_period, check.new_scope,
         )
 
         fields = {}
@@ -129,6 +141,7 @@ def check_numeric(
                 continue
             fields.update({
                 f"{side}_fact_id": fact.fact_id,
+                f"{side}_scope": fact.scope,
                 f"{side}_value": fact.value,
                 f"{side}_unit": fact.unit,
                 f"{side}_period": fact.period_label,
@@ -149,20 +162,19 @@ def check_numeric(
             label_changed = _key(a.segment) != _key(b.segment)
             verified_contexts = a.ixbrl_verified and b.ixbrl_verified
 
-            if a.unit != b.unit or a.scale != b.scale:
+            old_scope, new_scope = a.scope, b.scope
+            if FactScope.UNKNOWN in {old_scope, new_scope}:
+                reason = "The reporting scope could not be established from both filings."
+            elif a.unit != b.unit or a.scale != b.scale:
                 status = NumericComparability.INCOMPARABLE
                 reason = (
                     "Displayed currency units or scales differ. "
                     "No automatic conversion was applied."
                 )
-            elif label_changed:
+            elif old_scope != new_scope:
                 status = NumericComparability.INCOMPARABLE
                 reclassification_risk = True
-                reason = (
-                    "The requested segment labels differ. "
-                    "A merge, split or rename requires disclosure evidence "
-                    "before historical amounts can be compared."
-                )
+                reason = f"Reporting scopes differ ({old_scope.value} vs {new_scope.value})."
             elif not verified_contexts:
                 details = [
                     f"{side}: {fact.ixbrl_note or 'inline context not verified'}"
@@ -172,6 +184,14 @@ def check_numeric(
                 reason = (
                     "Reporting scope and duration are not fully verified. "
                     + "; ".join(details)
+                )
+            elif label_changed:
+                status = NumericComparability.INCOMPARABLE
+                reclassification_risk = True
+                reason = (
+                    "The requested segment labels differ. "
+                    "A merge, split or rename requires disclosure evidence "
+                    "before historical amounts can be compared."
                 )
             elif not _same_duration(a, b):
                 if (
@@ -199,7 +219,7 @@ def check_numeric(
                 status = NumericComparability.COMPARABLE
                 fields["delta"] = b.value - a.value
                 reason = (
-                    "The same historical duration, displayed unit, revenue "
+                    "The same historical duration, displayed unit, monetary "
                     "concept and segment dimensions match. Delta measures "
                     "the disclosure difference for that historical period."
                 )

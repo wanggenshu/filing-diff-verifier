@@ -63,6 +63,17 @@ class NumericComparability(str, Enum):
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
 
 
+class FactScope(str, Enum):
+    """Explicit reporting scope of a segment-note monetary fact (v0.2)."""
+
+    REPORTABLE_SEGMENT = "reportable_segment"
+    SEGMENT_COMPONENT = "segment_component"
+    REPORTABLE_SEGMENTS_TOTAL = "reportable_segments_total"
+    CONSOLIDATED = "consolidated"
+    UNALLOCATED = "unallocated"
+    UNKNOWN = "unknown"
+
+
 class FilingSnapshot(BaseModel):
     """Immutable metadata for a downloaded SEC 10-K filing snapshot (EDGAR manifest)."""
 
@@ -134,6 +145,10 @@ class NumericFact(BaseModel):
     anchor_id: str
     segment: str
     metric: str = Field(default="revenue", description="e.g. revenue, operating_income")
+    scope: FactScope = Field(
+        default=FactScope.UNKNOWN,
+        description="Explicit reporting scope (reportable_segment, consolidated, etc.)",
+    )
     period_label: str = Field(..., description="Normalized fiscal year, e.g. FY2024")
     period_start: Optional[str] = None
     period_end: Optional[str] = None
@@ -174,6 +189,8 @@ class CheckSpec(BaseModel):
     title: str
     segment_old: Optional[str] = None
     segment_new: Optional[str] = None
+    old_scope: Optional[FactScope] = None
+    new_scope: Optional[FactScope] = None
     metric: str = "revenue"
     historical_period: Optional[str] = Field(
         default=None, description="Shared historical fiscal year to cross-check, e.g. FY2024"
@@ -199,6 +216,8 @@ class NumericCheck(BaseModel):
     check_id: str
     segment_old: Optional[str] = None
     segment_new: Optional[str] = None
+    old_scope: Optional[FactScope] = None
+    new_scope: Optional[FactScope] = None
     metric: str = "revenue"
     historical_period: Optional[str] = None
     comparability: NumericComparability
@@ -273,6 +292,7 @@ class CheckResult(BaseModel):
 
     check_id: str
     title: str
+    metric: str = Field(default="revenue", description="Checked metric for UI filtering (v0.2)")
     system_verdict: SystemVerdict
     change_type: ChangeType
     summary: str

@@ -3,35 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SEC 10-K 分部披露跨期核对复核台 (Route C v0.1)</title>
+  <title>SEC 10-K 分部披露跨期核对复核台 (Route C v0.2)</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>SEC 10-K 分部披露跨期核对工作台</h1>
-      <p class="subtitle">只提供带出处、待人工复核的变化候选 · 系统三态判定与 PO 人工审核严格分离</p>
+      <h1>SEC 10-K 分部披露跨期核对工作台 <span class="ver-tag">v0.2</span></h1>
+      <p class="subtitle">覆盖收入与营业利润 · 口径严格分离 · 仅展示带原文高亮出处、待人工复核的候选</p>
     </div>
     <div class="controls">
+      <button id="tabReviewBtn" class="tab-btn active">双期核对复核</button>
+      <button id="tabEvalBtn" class="tab-btn">评测记分卡</button>
       <select id="reportSelect"></select>
-      <button id="exportBtn" class="btn-secondary">导出可追溯审计 JSON</button>
+      <button id="exportBtn" class="btn-secondary">导出审计 JSON</button>
     </div>
   </header>
 
-  <main class="layout">
+  <main id="reviewView" class="layout">
     <aside class="sidebar">
-      <div class="filter-bar">
-        <button class="filter-btn active" data-filter="all">全部</button>
-        <button class="filter-btn" data-filter="evidence_supports_change">支持变化</button>
-        <button class="filter-btn" data-filter="evidence_supports_no_change">支持无变化</button>
-        <button class="filter-btn" data-filter="insufficient_evidence">证据不足</button>
+      <div class="filter-group">
+        <div class="filter-bar" id="verdictFilterBar">
+          <button class="filter-btn active" data-filter="all">全部判定</button>
+          <button class="filter-btn" data-filter="evidence_supports_change">支持变化</button>
+          <button class="filter-btn" data-filter="evidence_supports_no_change">无变化</button>
+          <button class="filter-btn" data-filter="insufficient_evidence">证据不足</button>
+        </div>
+        <div class="filter-bar" id="metricFilterBar">
+          <button class="metric-btn active" data-metric="all">全部指标</button>
+          <button class="metric-btn" data-metric="revenue">Revenue</button>
+          <button class="metric-btn" data-metric="operating_income">Operating Income</button>
+        </div>
       </div>
       <div id="checkList" class="check-list"></div>
     </aside>
 
     <section class="detail" id="detailPane">
-      <div class="empty-state">请从左侧选择一条核对项查看双期原文与数值核验详情。</div>
+      <div class="empty-state">请从左侧选择一条核对项查看双期原文高亮与口径校验详情。</div>
     </section>
+  </main>
+
+  <main id="evalView" class="eval-view hidden">
+    <div id="evalCards" class="eval-grid"></div>
   </main>
 
   <script src="/static/review.js"></script>

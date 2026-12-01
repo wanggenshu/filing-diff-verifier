@@ -1,0 +1,105 @@
+{
+  "pair_id": "msft-fy2025-vs-fy2026",
+  "ticker": "MSFT",
+  "split": "blind_holdout",
+  "old_filing": {
+    "filing_id": "MSFT_FY2025_10K",
+    "ticker": "MSFT",
+    "company_name": "MICROSOFT CORP",
+    "cik": "0000789019",
+    "accession_number": "0000950170-25-100235",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-06-30",
+    "filing_date": "2025-07-30",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+    "html_path": "data/snapshots/MSFT_FY2025_10K.htm",
+    "content_sha256": "fc4eff24d491d0dd371a70ce075d01632529e7781d72ecb173f7e1518961ec52",
+    "note_locator": {
+      "heading_pattern": "NOTE\\s+18\\s*[\\u2013\\u2014\\-:]?\\s*SEGMENT\\s+INFORMATION",
+      "end_heading_pattern": "REPORT\\s+OF\\s+INDEPENDENT\\s+REGISTERED",
+      "expected_segments": ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing"],
+      "table_keywords": ["Productivity and Business Processes", "Intelligent Cloud", "Operating"]
+    }
+  },
+  "new_filing": {
+    "filing_id": "MSFT_FY2026_10K",
+    "ticker": "MSFT",
+    "company_name": "MICROSOFT CORP",
+    "cik": "0000789019",
+    "accession_number": "0001193125-26-323660",
+    "fiscal_year": 2026,
+    "fiscal_year_end": "2026-06-30",
+    "filing_date": "2026-07-29",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+    "html_path": "data/snapshots/MSFT_FY2026_10K.htm",
+    "content_sha256": "07ec98a80e019436ba82bcb73ff95c91c486abe3ed6ebab16ba36f0fa324d2fd",
+    "note_locator": {
+      "heading_pattern": "NOTE\\s+18\\s*[\\u2013\\u2014\\-:]?\\s*SEGMENT\\s+INFORMATION",
+      "end_heading_pattern": "REPORT\\s+OF\\s+INDEPENDENT\\s+REGISTERED",
+      "expected_segments": ["Productivity and Business Processes", "Intelligent Cloud", "More Personal Computing"],
+      "table_keywords": ["Productivity and Business Processes", "Intelligent Cloud", "Operating"]
+    }
+  },
+  "checks": [
+    {
+      "check_id": "msft_chk_01",
+      "title": "Productivity and Business Processes FY2025 revenue",
+      "segment_old": "Productivity and Business Processes",
+      "segment_new": "Productivity and Business Processes",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "msft_chk_02",
+      "title": "Intelligent Cloud FY2025 operating income",
+      "segment_old": "Intelligent Cloud",
+      "segment_new": "Intelligent Cloud",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "msft_chk_03",
+      "title": "More Personal Computing FY2025 operating income",
+      "segment_old": "More Personal Computing",
+      "segment_new": "More Personal Computing",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "msft_chk_04",
+      "title": "Gaming to XBOX product line naming",
+      "segment_old": "Gaming",
+      "segment_new": "XBOX",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "msft_chk_05",
+      "title": "Search and news advertising to Search advertising naming",
+      "segment_old": "Search and news advertising",
+      "segment_new": "Search advertising",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "msft_chk_06",
+      "title": "Automotive operating income disclosure",
+      "segment_old": "Automotive",
+      "segment_new": "Automotive",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    }
+  ]
+}

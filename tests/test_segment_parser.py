@@ -39,3 +39,49 @@ def test_rejects_changed_snapshot_before_using_it(amd_pair, tmp_path):
     assert hashlib.sha256(changed.read_bytes()).hexdigest() != amd_pair.old_filing.content_sha256
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         parse_snapshot(amd_pair.old_filing.model_copy(update={"html_path": str(changed)}))
+
+
+def test_operating_income_preserves_parentheses_and_inline_negative(amd_pair):
+    from filing_diff.schemas import FactScope
+
+    old = parse_snapshot(amd_pair.old_filing)
+    fact = next(
+        item for item in old.facts
+        if item.metric == "operating_income" and item.segment == "Client" and item.period_label == "FY2023"
+    )
+    assert fact.value == -46
+    assert fact.sign == -1
+    assert fact.ixbrl_verified
+    assert fact.scope == FactScope.REPORTABLE_SEGMENT
+    assert "(" in fact.raw_text and ")" in fact.raw_text
+
+
+def test_segment_heading_followed_by_metric_rows(tmp_path, amd_pair):
+    html = b"""<html><body>
+      <div>Note 4 - Segment Reporting</div>
+      <table>
+       <tr><td>(In millions)</td><td></td><td></td></tr>
+       <tr><td>Year Ended December 28,</td><td>2024</td><td>2023</td></tr>
+       <tr><td>Client</td><td></td><td></td></tr>
+       <tr><td>Revenue</td><td>100</td><td>200</td></tr>
+       <tr><td>Operating income (loss)</td><td>(46)</td><td>12</td></tr>
+       <tr><td>Gaming</td><td></td><td></td></tr>
+       <tr><td>Revenue</td><td>&#8212;</td><td>-</td></tr>
+       <tr><td>Operating income</td><td>23</td><td>26</td></tr>
+      </table>
+      <div>Note 5 - Next section</div>
+    </body></html>"""
+    snapshot = tmp_path / "segment-block.html"
+    snapshot.write_bytes(html)
+    spec = amd_pair.old_filing.model_copy(update={
+        "html_path": str(snapshot),
+        "content_sha256": hashlib.sha256(html).hexdigest(),
+        "note_locator": amd_pair.old_filing.note_locator.model_copy(update={"table_keywords": ["Revenue"]}),
+    })
+    parsed = parse_snapshot(spec)
+    assert {(f.segment, f.metric, f.period_label, int(f.value)) for f in parsed.facts} == {
+        ("Client", "revenue", "FY2024", 100), ("Client", "revenue", "FY2023", 200),
+        ("Client", "operating_income", "FY2024", -46), ("Client", "operating_income", "FY2023", 12),
+        ("Gaming", "operating_income", "FY2024", 23), ("Gaming", "operating_income", "FY2023", 26),
+    }
+    assert not any(fact.ixbrl_verified for fact in parsed.facts)

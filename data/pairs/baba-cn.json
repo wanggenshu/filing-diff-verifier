@@ -1,0 +1,97 @@
+{
+  "pair_id": "baba-fy2025-vs-fy2026",
+  "ticker": "BABA",
+  "split": "cn_issuer_preview",
+  "old_filing": {
+    "filing_id": "BABA_FY2025_20F",
+    "ticker": "BABA",
+    "company_name": "Alibaba Group Holding Ltd",
+    "cik": "0001577552",
+    "accession_number": "0000950170-25-090161",
+    "fiscal_year": 2025,
+    "fiscal_year_end": "2025-03-31",
+    "filing_date": "2025-06-26",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1577552/000095017025090161/baba-20250331.htm",
+    "html_path": "data/snapshots/BABA_FY2025_20F.htm",
+    "content_sha256": "284e6651cadb3ad794c93837b5b4dbc44a58d888f5b6cc00057f4c6c9e46a74f",
+    "note_locator": {
+      "heading_pattern": "(?:28\\.\\s*)?Segment\\s+information$",
+      "end_heading_pattern": "Additional\\s+information|Condensed\\s+Balance\\s+Sheets|SIGNATURES",
+      "expected_segments": [
+        "Taobao and Tmall Group",
+        "Alibaba International Digital Commerce Group",
+        "Cloud Intelligence Group",
+        "Cainiao Smart Logistics Network Limited",
+        "Local Services Group",
+        "Digital Media and Entertainment Group"
+      ],
+      "table_keywords": ["Taobao and Tmall Group", "Cloud Intelligence Group", "Revenue"]
+    }
+  },
+  "new_filing": {
+    "filing_id": "BABA_FY2026_20F",
+    "ticker": "BABA",
+    "company_name": "Alibaba Group Holding Ltd",
+    "cik": "0001577552",
+    "accession_number": "0001193125-26-231755",
+    "fiscal_year": 2026,
+    "fiscal_year_end": "2026-03-31",
+    "filing_date": "2026-05-20",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1577552/000119312526231755/baba-20260331.htm",
+    "html_path": "data/snapshots/BABA_FY2026_20F.htm",
+    "content_sha256": "ebbb1981f79542c6b2c879d333b2cd41c1124fb5c64f0bb37764e52a19c2573d",
+    "note_locator": {
+      "heading_pattern": "(?:29\\.\\s*)?Segment\\s+information$",
+      "end_heading_pattern": "Additional\\s+information|Condensed\\s+Balance\\s+Sheets|SIGNATURES",
+      "expected_segments": [
+        "Alibaba China E-commerce Group",
+        "Alibaba International Digital Commerce Group",
+        "Cloud Intelligence Group",
+        "All others"
+      ],
+      "table_keywords": ["Alibaba China E-commerce Group", "Cloud Intelligence Group", "Revenue"]
+    }
+  },
+  "checks": [
+    {
+      "check_id": "baba_chk_01_china_ecommerce_reorg",
+      "title": "淘天集团（Taobao and Tmall Group）重组为阿里中国电商集团（Alibaba China E-commerce Group）并追溯重分类",
+      "segment_old": "Taobao and Tmall Group",
+      "segment_new": "Alibaba China E-commerce Group",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "baba_chk_02_cloud_intelligence_no_change",
+      "title": "云智能集团（Cloud Intelligence Group）FY2025 比较收入一致性（¥118,028M）",
+      "segment_old": "Cloud Intelligence Group",
+      "segment_new": "Cloud Intelligence Group",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "baba_chk_03_aidc_no_change",
+      "title": "阿里国际数字商业集团（AIDC）FY2025 比较收入一致性（¥132,300M）",
+      "segment_old": "Alibaba International Digital Commerce Group",
+      "segment_new": "Alibaba International Digital Commerce Group",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "baba_chk_04_automotive_insufficient",
+      "title": "未披露分部（Automotive）跨期核对（预期证据不足）",
+      "segment_old": "Automotive",
+      "segment_new": "Automotive",
+      "metric": "revenue",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    }
+  ]
+}

@@ -46,20 +46,22 @@
       "title": "Compute & Networking 分部 FY2025 比较收入一致性",
       "segment_old": "Compute & Networking",
       "segment_new": "Compute & Networking",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
       "metric": "revenue",
       "historical_period": "FY2025",
-      "requires_dual_period_evidence": true,
-      "notes": "两期 10-K 中 Compute & Networking 的 FY2025 收入均为 $116,193M。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "nvda_chk_02_graphics_no_change",
       "title": "Graphics 分部 FY2025 比较收入一致性",
       "segment_old": "Graphics",
       "segment_new": "Graphics",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
       "metric": "revenue",
       "historical_period": "FY2025",
-      "requires_dual_period_evidence": true,
-      "notes": "两期 10-K 中 Graphics 的 FY2025 收入均为 $14,304M。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "nvda_chk_03_all_other_table_presentation",
@@ -68,8 +70,7 @@
       "segment_new": "All Other",
       "metric": "operating_income",
       "historical_period": "FY2025",
-      "requires_dual_period_evidence": true,
-      "notes": "FY2025 主表含 All Other 与 Consolidated 列；FY2026 主表改为 Compute & Networking、Graphics、Total 三列，未分配费用移至单独调节项。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "nvda_chk_04_missing_segment_insufficient",
@@ -78,8 +79,29 @@
       "segment_new": "Automotive",
       "metric": "revenue",
       "historical_period": "FY2025",
-      "requires_dual_period_evidence": true,
-      "notes": "两期 Note 16 均未把 Automotive 作为报告分部单列收入，必须判为 insufficient_evidence。"
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "nvda_chk_05_compute_networking_operating_income",
+      "title": "Compute & Networking 分部 FY2025 比较营业利润一致性（$82,875M）",
+      "segment_old": "Compute & Networking",
+      "segment_new": "Compute & Networking",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "nvda_chk_06_total_vs_consolidated_scope_mismatch",
+      "title": "旧期合并营业利润（Consolidated $81,453M）与新期分部合计营业利润（Total $87,960M）口径不可比",
+      "segment_old": "Consolidated",
+      "segment_new": "Total",
+      "old_scope": "consolidated",
+      "new_scope": "reportable_segments_total",
+      "metric": "operating_income",
+      "historical_period": "FY2025",
+      "requires_dual_period_evidence": true
     }
   ]
 }

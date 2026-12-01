@@ -1,0 +1,54 @@
+{
+  "pair_id": "baba-fy2025-vs-fy2026",
+  "split": "cn_issuer_preview",
+  "items": [
+    {
+      "check_id": "baba_chk_01_china_ecommerce_reorg",
+      "expected_verdict": "evidence_supports_change",
+      "expected_change_type": "segment_reclassification_restated",
+      "expected_old_value": "449827",
+      "expected_new_value": "508380",
+      "expected_unit": "RMB_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": true,
+      "support_keywords_old": ["Taobao and Tmall Group"],
+      "support_keywords_new": ["reclassified", "new reporting structure"]
+    },
+    {
+      "check_id": "baba_chk_02_cloud_intelligence_no_change",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "118028",
+      "expected_new_value": "118028",
+      "expected_unit": "RMB_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Cloud Intelligence Group", "118,028"],
+      "support_keywords_new": ["Cloud Intelligence Group", "118,028"]
+    },
+    {
+      "check_id": "baba_chk_03_aidc_no_change",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "132300",
+      "expected_new_value": "132300",
+      "expected_unit": "RMB_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Alibaba International Digital Commerce Group", "132,300"],
+      "support_keywords_new": ["Alibaba International Digital Commerce Group", "132,300"]
+    },
+    {
+      "check_id": "baba_chk_04_automotive_insufficient",
+      "expected_verdict": "insufficient_evidence",
+      "expected_change_type": "insufficient_evidence",
+      "expected_old_value": null,
+      "expected_new_value": null,
+      "expected_unit": null,
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": [],
+      "support_keywords_new": []
+    }
+  ]
+}

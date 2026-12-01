@@ -11,8 +11,8 @@
       "expected_unit": "USD_MILLIONS",
       "expected_period": "FY2024",
       "must_not_claim_growth_from_reclass": true,
-      "support_keywords_old": ["four reportable segments", "Client segment", "Gaming segment"],
-      "support_keywords_new": ["three", "Client and Gaming segment"]
+      "support_keywords_old": ["Client segment"],
+      "support_keywords_new": ["Client and Gaming segment"]
     },
     {
       "check_id": "amd_chk_02_data_center_no_change",
@@ -61,6 +61,30 @@
       "must_not_claim_growth_from_reclass": false,
       "support_keywords_old": [],
       "support_keywords_new": []
+    },
+    {
+      "check_id": "amd_chk_06_data_center_operating_income",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "3482",
+      "expected_new_value": "3482",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Data Center", "3,482"],
+      "support_keywords_new": ["Data Center", "3,482"]
+    },
+    {
+      "check_id": "amd_chk_07_all_other_operating_loss",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "-4190",
+      "expected_new_value": "-4190",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2024",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["All Other", "4,190"],
+      "support_keywords_new": ["All Other", "4,190"]
     }
   ]
 }

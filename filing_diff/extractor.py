@@ -280,8 +280,13 @@ def _extract_deterministic(
                 )
                 continue
 
-        # Case 3c: Cross-subject merge/split or reclassification (NEVER triggered on same_subject)
+        # Case 3c: Cross-subject rename, merge/split, or reclassification (NEVER triggered on same_subject)
         if not same_subject and old_para:
+            rename_para = _find_paragraph_mentioning(
+                new,
+                [check.segment_new or ""],
+                extra_regex=r"\b(?:renamed|name changed|formerly)\b",
+            )
             merge_para = _find_paragraph_mentioning(
                 new,
                 [check.segment_new or ""],
@@ -292,14 +297,15 @@ def _extract_deterministic(
                 [check.segment_new or ""],
                 extra_regex=r"\b(?:reclassified|recast|restated|retrospectively adjusted)\b",
             )
-            if merge_para or reclass_para:
-                chosen_new = merge_para or reclass_para
+            if rename_para or merge_para or reclass_para:
+                chosen_new = rename_para or merge_para or reclass_para
                 assert chosen_new is not None
-                ctype = (
-                    ChangeType.SEGMENT_MERGE_OR_SPLIT
-                    if merge_para
-                    else ChangeType.SEGMENT_RECLASSIFICATION_RESTATED
-                )
+                if rename_para:
+                    ctype = ChangeType.SEGMENT_RENAME
+                elif merge_para:
+                    ctype = ChangeType.SEGMENT_MERGE_OR_SPLIT
+                else:
+                    ctype = ChangeType.SEGMENT_RECLASSIFICATION_RESTATED
                 old_ev = list(old_refs) + [
                     EvidenceRef(
                         filing_id=old.snapshot.filing_id,
@@ -319,8 +325,8 @@ def _extract_deterministic(
                         check_id=check.check_id,
                         proposed_verdict=SystemVerdict.EVIDENCE_SUPPORTS_CHANGE,
                         change_type=ctype,
-                        summary=f"Segment structure change detected: {check.segment_old} -> {check.segment_new}.",
-                        rationale="Narrative disclosure in new filing indicates structural or reclassification change.",
+                        summary=f"Segment disclosure change detected: {check.segment_old} -> {check.segment_new}.",
+                        rationale="Narrative disclosure in new filing indicates rename, structural, or reclassification change.",
                         referenced_fact_ids=ref_fact_ids,
                         old_evidence=old_ev,
                         new_evidence=new_ev,
@@ -449,6 +455,8 @@ def _build_blind_llm_payload(
                 "check_id": nid,
                 "segment_old": c.segment_old,
                 "segment_new": c.segment_new,
+                "old_scope": c.old_scope.value if c.old_scope else None,
+                "new_scope": c.new_scope.value if c.new_scope else None,
                 "metric": c.metric,
                 "historical_period": c.historical_period,
                 "requires_dual_period_evidence": c.requires_dual_period_evidence,

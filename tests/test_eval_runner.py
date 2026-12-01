@@ -109,3 +109,37 @@ def test_mismatched_pair_cannot_be_scored(evaluation_pair):
     )
     with pytest.raises(ValueError, match="pair_id"):
         evaluate_report(report, {"pair_id": "other", "split": "dev", "items": []})
+
+
+def test_summary_pools_counts_and_rejects_duplicate_pairs(evaluation_pair):
+    from copy import deepcopy
+
+    from filing_diff.eval_runner import summarize_evaluations
+
+    pair = evaluation_pair
+    report = VerificationReport(
+        report_id="test", pair_id=pair.pair_id, ticker=pair.ticker, split=pair.split,
+        extractor_name="fixed_fixture", old_filing=pair.old_filing, new_filing=pair.new_filing,
+        results=[CheckResult(
+            check_id="unavailable", title="Unavailable", system_verdict=SystemVerdict.INSUFFICIENT_EVIDENCE,
+            change_type=ChangeType.INSUFFICIENT_EVIDENCE, summary="", rationale="",
+        )],
+    )
+    gold = {"pair_id": pair.pair_id, "split": pair.split, "items": [{
+        "check_id": "unavailable", "expected_verdict": "insufficient_evidence",
+        "expected_change_type": "insufficient_evidence",
+    }]}
+    first = evaluate_report(report, gold)
+    assert first["safety_passed"] is True
+    assert first["quality_passed"] is None
+    assert first["verdict_metrics"]["macro_f1"] is None
+    assert first["quality_gate"]["undefined_reasons"]["change_recall"] == "No labelled change events."
+    with pytest.raises(ValueError, match="Duplicate pair"):
+        summarize_evaluations([first, first])
+    second = deepcopy(first)
+    second["pair_id"] = "second"
+    summary = summarize_evaluations([first, second])
+    assert summary["sample_count"] == 2
+    assert summary["verdict_metrics"]["confusion_matrix"]["insufficient_evidence"]["insufficient_evidence"] == 2
+    assert summary["safety_passed"] is True
+    assert summary["quality_passed"] is None

@@ -19,6 +19,9 @@ KNOWN_CIKS: dict[str, str] = {
     "NVDA": "0001045810",
     "INTC": "0000050863",
     "MSFT": "0000789019",
+    "BABA": "0001577552",
+    "JD": "0001549802",
+    "BIDU": "0001329099",
 }
 
 
@@ -60,8 +63,9 @@ def fetch_recent_10k_snapshots(
     count: int = 2,
     cik: str | None = None,
     snapshots_dir: Path | None = None,
+    form_type: str = "10-K",
 ) -> list[FilingSnapshot]:
-    """Fetch the most recent `count` 10-K primary HTML/iXBRL filings from SEC EDGAR."""
+    """Fetch the most recent `count` 10-K or 20-F primary HTML/iXBRL filings from SEC EDGAR."""
     ticker_upper = ticker.upper()
     cik_str = (cik or KNOWN_CIKS.get(ticker_upper, "")).zfill(10)
     if not cik_str.strip("0"):
@@ -87,7 +91,7 @@ def fetch_recent_10k_snapshots(
 
         selected: list[dict[str, Any]] = []
         for idx, form in enumerate(forms):
-            if form == "10-K":
+            if form == form_type:
                 selected.append(
                     {
                         "accession": accessions[idx],
@@ -101,12 +105,12 @@ def fetch_recent_10k_snapshots(
 
         results: list[FilingSnapshot] = []
         cik_int = str(int(cik_str))
+        form_tag = form_type.replace("-", "")
 
         for item in selected:
             report_date = item["report_date"] or item["filing_date"]
             fiscal_year = int(report_date[:4])
-            # Handle fiscal years ending in Jan (e.g. NVDA FY ends late Jan of calendar year Y -> FY Y)
-            snapshot_id = f"{ticker_upper}_FY{fiscal_year}_10K"
+            snapshot_id = f"{ticker_upper}_FY{fiscal_year}_{form_tag}"
             acc_nodash = item["accession"].replace("-", "")
             source_url = (
                 f"https://www.sec.gov/Archives/edgar/data/"
@@ -130,7 +134,7 @@ def fetch_recent_10k_snapshots(
                 company_name=company_name,
                 cik=cik_str,
                 accession_number=item["accession"],
-                form_type="10-K",
+                form_type=form_type,
                 fiscal_year=fiscal_year,
                 fiscal_year_end=report_date,
                 filing_date=item["filing_date"],

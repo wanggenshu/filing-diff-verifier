@@ -13,7 +13,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 from bs4.element import Tag
 
-from .schemas import NumericFact, ParsedFiling, SnapshotSpec, TextAnchor
+from .schemas import FactScope, NumericFact, ParsedFiling, SnapshotSpec, TextAnchor
 
 
 _BLOCKS = {"div", "p", "h1", "h2", "h3", "h4", "h5", "h6"}
@@ -22,6 +22,17 @@ _REVENUE_CONCEPTS = {
     "Revenues",
     "SalesRevenueNet",
 }
+_METRIC_CONCEPTS = {
+    "revenue": _REVENUE_CONCEPTS,
+    "operating_income": {"OperatingIncomeLoss"},
+}
+_METRIC_LABELS = {
+    "revenue": re.compile(r"(?:net\s+)?(?:revenue|revenues|sales):?", re.I),
+    "operating_income": re.compile(r"operating income(?:\s*\((?:loss|losses)\))?:?", re.I),
+}
+_TOTAL_LABELS = {"total", "consolidated", "totalnetrevenue", "totaloperatingincome",
+                 "totaloperatingsegments", "consolidatedoperatingincome", "segmentoperatingincome"}
+_UNALLOCATED_LABELS = {"allother", "unallocated", "corporatenonsegment"}
 _MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4,
     "may": 5, "jun": 6, "jul": 7, "aug": 8,
@@ -160,8 +171,8 @@ def _segment(label: str, expected: list[str]) -> str | None:
     candidate = aliases.get(_key(stripped))
     if candidate:
         return candidate
-    if _key(label) in {"totalnetrevenue", "consolidated", "total"}:
-        return "Total net revenue"
+    if _key(label) in _TOTAL_LABELS | _UNALLOCATED_LABELS:
+        return label
     return None
 
 
@@ -202,6 +213,7 @@ def _inline_check(
     snapshot: SnapshotSpec,
     contexts: dict,
     units: dict,
+    metric: str,
 ) -> dict:
     inline = [
         tag for cell in cells
@@ -256,19 +268,30 @@ def _inline_check(
         == _key(segment)
         for _, member in members
     )
-    is_total = segment == "Total net revenue"
-    total_dims_ok = not members or all(
-        axis.rsplit(":", 1)[-1] == "ConsolidationItemsAxis"
-        and member.rsplit(":", 1)[-1] == "OperatingSegmentsMember"
-        for axis, member in members
-    )
+    dimensions = {(axis.rsplit(":", 1)[-1], member.rsplit(":", 1)[-1]) for axis, member in members}
+    operating = {("ConsolidationItemsAxis", "OperatingSegmentsMember")}
+    corporate = {("ConsolidationItemsAxis", "CorporateNonSegmentMember")}
+    label = _key(segment)
+    scope = FactScope.UNKNOWN
+    if label in _UNALLOCATED_LABELS:
+        if dimensions == corporate or dimensions == operating:
+            scope = FactScope.UNALLOCATED
+    elif label in _TOTAL_LABELS:
+        if not members and label not in {"totaloperatingsegments", "segmentoperatingincome"}:
+            scope = FactScope.CONSOLIDATED
+        elif dimensions == operating and not label.startswith("consolidated"):
+            scope = FactScope.REPORTABLE_SEGMENTS_TOTAL
+    elif segment_axis and matches_segment:
+        if any(axis == "ProductOrServiceAxis" for axis, _ in dimensions):
+            scope = FactScope.SEGMENT_COMPONENT
+        else:
+            scope = FactScope.REPORTABLE_SEGMENT
     if typed is not None:
         failures.append("typed dimensions are unsupported")
-    if not (
-        is_total and total_dims_ok
-        or not is_total and segment_axis and matches_segment
-    ):
+        scope = FactScope.UNKNOWN
+    if scope == FactScope.UNKNOWN:
         failures.append("segment dimensions do not match the displayed row or column")
+    result["scope"] = scope
 
     start_tag = _descendant(context, "startdate")
     end_tag = _descendant(context, "enddate")
@@ -298,8 +321,8 @@ def _inline_check(
     ):
         failures.append("unsupported inline currency or compound unit")
 
-    if concept.rsplit(":", 1)[-1] not in _REVENUE_CONCEPTS:
-        failures.append("unsupported revenue concept")
+    if concept.rsplit(":", 1)[-1] not in _METRIC_CONCEPTS[metric]:
+        failures.append(f"unsupported {metric} concept")
 
     inline_value = _number(_text(tag))
     inline_scale = _attribute(tag, "scale", "0")
@@ -309,6 +332,7 @@ def _inline_check(
         inline_value is None
         or not re.fullmatch(r"-?\d{1,2}", inline_scale)
         or inline_sign not in {"", "-"}
+        or inline_value < 0 and inline_sign == "-"
         or transformation not in {"", "num-dot-decimal", "numdotdecimal"}
     ):
         failures.append("unsupported inline numeric representation")
@@ -401,31 +425,41 @@ def _table_facts(
     segment_headers: list[Header] = []
     source_column_labels: list[str] = []
     row_period: Header | None = None
-    revenue_section = False
+    section_metric = None
+    section_segment = None
 
-    def emit(row_number: int, segment: str, header: Header, row: list[Cell]) -> None:
+    def emit(row_number: int, segment: str, header: Header, row: list[Cell], metric: str) -> None:
         grouped = _group_amount(row, header)
         if grouped is None:
             return
         amount, raw, tags = grouped
+        inline = _inline_check(
+            tags, amount, scale, segment, header, snapshot, contexts, units, metric,
+        )
+        source_label = segment
+        if _key(segment) in _TOTAL_LABELS:
+            if metric == "revenue":
+                segment = "Total net revenue"
+            elif inline.get("scope") == FactScope.CONSOLIDATED:
+                segment = "Total operating income"
+            elif inline.get("scope") == FactScope.REPORTABLE_SEGMENTS_TOTAL:
+                segment = "Total operating segments"
         anchor_id = f"t_{table_number:03d}_r_{row_number:03d}_c_{header.start:03d}"
         period_text = (
             header.period_end.isoformat()
             if header.period_end else header.label
         )
+        display_column = period_text if period_headers else (segment if metric == "revenue" else source_label)
         anchors.append(TextAnchor(
             anchor_id=anchor_id,
             filing_id=snapshot.filing_id,
             kind="table",
             section_title=heading,
-            text=f"{segment} | {period_text} | {raw} | {unit_match[0]}",
+            text=f"{segment if metric == 'revenue' else source_label} | {period_text} | {raw} | {unit_match[0]}",
             row_headers=[next((cell.text for cell in row if cell.text), "")],
-            col_headers=[period_text if period_headers else segment],
+            col_headers=[display_column],
             unit_hint=unit,
         ))
-        inline = _inline_check(
-            tags, amount, scale, segment, header, snapshot, contexts, units
-        )
         inline.setdefault(
             "period_end",
             header.period_end.isoformat() if header.period_end else None,
@@ -435,7 +469,7 @@ def _table_facts(
             filing_id=snapshot.filing_id,
             anchor_id=anchor_id,
             segment=segment,
-            metric="revenue",
+            metric=metric,
             period_label=header.label,
             value=amount,
             unit=unit,
@@ -443,7 +477,7 @@ def _table_facts(
             sign=-1 if amount < 0 else 1,
             raw_text=raw,
             row_label=next((cell.text for cell in row if cell.text), ""),
-            col_header=period_text if period_headers else segment,
+            col_header=display_column,
             **inline,
         ))
 
@@ -452,6 +486,7 @@ def _table_facts(
         if not nonempty:
             continue
         first = nonempty[0].text
+        metric = next((name for name, pattern in _METRIC_LABELS.items() if pattern.fullmatch(first)), None)
         dates = _headers(row, snapshot)
         if len(dates) >= 2:
             period_headers = dates
@@ -477,10 +512,7 @@ def _table_facts(
                     0, 0, _fiscal_label(found_dates[0], snapshot), found_dates[0]
                 )
                 continue
-            if (
-                row_period is not None
-                and re.fullmatch(r"(?:net\s+)?(?:revenue|revenues|sales):?", first, re.I)
-            ):
+            if row_period is not None and metric is not None:
                 for column in segment_headers:
                     emit(
                         row_number, column.label,
@@ -488,25 +520,30 @@ def _table_facts(
                             column.start, column.stop,
                             row_period.label, row_period.period_end,
                         ),
-                        row,
+                        row, metric,
                     )
             continue
 
-        # AMD's segment rows follow the "Net revenue:" subsection heading.
-        if re.fullmatch(r"(?:net\s+)?(?:revenue|revenues|sales):?", first, re.I):
-            revenue_section = True
-            continue
         segment = _segment(first, expected)
-        if segment is None:
-            if revenue_section and (
-                ":" in first
-                or re.search(r"operating|expenses|assets|geographic", first, re.I)
-            ):
-                revenue_section = False
+        # Some filings group rows by segment, with a metric on each populated row.
+        if segment is not None and len(nonempty) == 1:
+            section_segment = segment
             continue
-        if revenue_section and period_headers:
+        if metric is not None and len(nonempty) > 1 and section_segment and period_headers:
             for header in period_headers:
-                emit(row_number, segment, header, row)
+                emit(row_number, section_segment, header, row, metric)
+            continue
+        if metric is not None and len(nonempty) == 1:
+            section_metric = metric
+            section_segment = None
+            continue
+        if segment is None:
+            if section_metric and (":" in first or re.search(r"operating|expenses|assets|geographic", first, re.I)):
+                section_metric = None
+            continue
+        if section_metric and period_headers:
+            for header in period_headers:
+                emit(row_number, segment, header, row, section_metric)
 
     if facts and source_column_labels:
         anchors.append(TextAnchor(
@@ -588,7 +625,7 @@ def parse_snapshot(
             ))
 
     if not facts:
-        notices.append("No supported revenue facts were extracted from the registered note.")
+        notices.append("No supported segment monetary facts were extracted from the registered note.")
     for fact in facts:
         if not fact.ixbrl_verified:
             notices.append(f"{fact.fact_id}: {fact.ixbrl_note}")
@@ -603,7 +640,13 @@ def parse_snapshot(
         coverage={
             "anchors": len(anchors),
             "tables": table_number,
-            "revenue_facts": len(facts),
-            "ixbrl_verified": sum(fact.ixbrl_verified for fact in facts),
+            "revenue_facts": sum(fact.metric == "revenue" for fact in facts),
+            "operating_income_facts": sum(fact.metric == "operating_income" for fact in facts),
+            # Retain the v0.1 revenue-only counter for consumers of stored reports.
+            "ixbrl_verified": sum(fact.ixbrl_verified and fact.metric == "revenue" for fact in facts),
+            "operating_income_ixbrl_verified": sum(
+                fact.ixbrl_verified and fact.metric == "operating_income" for fact in facts
+            ),
+            "ixbrl_verified_total": sum(fact.ixbrl_verified for fact in facts),
         },
     )

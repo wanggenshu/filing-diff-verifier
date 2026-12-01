@@ -62,3 +62,50 @@ def test_support_requires_both_grounding_and_relevant_content(amd_reports, mutat
     expected = SystemVerdict.EVIDENCE_SUPPORTS_CHANGE if confirmed else SystemVerdict.INSUFFICIENT_EVIDENCE
     assert result.system_verdict == expected
     assert all(item.system_verdict == SystemVerdict.INSUFFICIENT_EVIDENCE for item in results[1:])
+
+
+def test_metric_remains_visible_when_extractor_has_no_candidate(amd_reports):
+    from filing_diff.schemas import CheckSpec
+
+    pair, old, new, _ = amd_reports
+    check = CheckSpec(check_id="no_profit", title="Missing", metric="operating_income")
+    result, = verify_checks(old, new, [check], [], CandidateBatch(
+        pair_id=pair.pair_id, extractor_name="fixed_fixture",
+    ))
+    assert result.metric == "operating_income"
+    assert result.system_verdict == SystemVerdict.INSUFFICIENT_EVIDENCE
+
+
+@pytest.mark.parametrize(("new_quote", "claims_growth", "verdict"), [
+    ("Games Platform (formerly Games Studio) includes hardware.", False, SystemVerdict.EVIDENCE_SUPPORTS_CHANGE),
+    ("Games Platform (formerly Arcade) sells titles from Games Studio.", False, SystemVerdict.INSUFFICIENT_EVIDENCE),
+    ("Games Platform (formerly Games Studio) includes hardware.", True, SystemVerdict.INSUFFICIENT_EVIDENCE),
+])
+def test_formerly_requires_the_actual_old_name_in_the_relation(amd_reports, new_quote, claims_growth, verdict):
+    from filing_diff.schemas import CheckSpec, TextAnchor
+
+    pair, old, new, _ = amd_reports
+    old_quote = "Games Studio includes consoles and subscription services."
+    old = old.model_copy(update={"anchors": [TextAnchor(
+        filing_id=old.snapshot.filing_id, anchor_id="rename-old", kind="paragraph",
+        section_title=old.note_heading, text=old_quote,
+    )]})
+    new = new.model_copy(update={"anchors": [TextAnchor(
+        filing_id=new.snapshot.filing_id, anchor_id="rename-new", kind="paragraph",
+        section_title=new.note_heading, text=new_quote,
+    )]})
+    check = CheckSpec(check_id="rename", title="Check names",
+                      segment_old="Games Studio", segment_new="Games Platform")
+    candidate = CandidateChange(
+        check_id=check.check_id, proposed_verdict=SystemVerdict.EVIDENCE_SUPPORTS_CHANGE,
+        change_type=ChangeType.SEGMENT_RENAME, summary="Name change", rationale="Compare cited names",
+        old_evidence=[citation(old, old_quote)], new_evidence=[citation(new, new_quote)],
+        claims_growth_despite_reclass=claims_growth,
+    )
+    result, = verify_checks(old, new, [check], [], CandidateBatch(
+        pair_id=pair.pair_id, extractor_name="fixed_fixture", candidates=[candidate],
+    ))
+    assert result.quote_grounding_passed
+    assert result.system_verdict == verdict
+    if claims_growth:
+        assert "reclassification_misrepresented_as_growth" in result.failure_reasons

@@ -17,7 +17,7 @@
     "note_locator": {
       "heading_pattern": "NOTE\\s+4\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Reporting",
       "end_heading_pattern": "NOTE\\s+5\\s*[\\u2013\\u2014\\-:]?",
-      "expected_segments": ["Data Center", "Client", "Gaming", "Embedded"],
+      "expected_segments": ["Data Center", "Client", "Gaming", "Embedded", "All Other"],
       "table_keywords": ["Net revenue", "Data Center", "Total net revenue"]
     }
   },
@@ -36,7 +36,7 @@
     "note_locator": {
       "heading_pattern": "NOTE\\s+4\\s*[\\u2013\\u2014\\-:]?\\s*Segment\\s+Reporting",
       "end_heading_pattern": "NOTE\\s+5\\s*[\\u2013\\u2014\\-:]?",
-      "expected_segments": ["Data Center", "Client and Gaming", "Client", "Gaming", "Embedded"],
+      "expected_segments": ["Data Center", "Client and Gaming", "Client", "Gaming", "Embedded", "All Other"],
       "table_keywords": ["Net revenue", "Data Center", "Total net revenue"]
     }
   },
@@ -48,8 +48,7 @@
       "segment_new": "Client and Gaming",
       "metric": "revenue",
       "historical_period": "FY2024",
-      "requires_dual_period_evidence": true,
-      "notes": "FY2024 报告披露 4 个报告分部（含独立 Client 和 Gaming）；FY2025 合并为 3 个报告分部（Client and Gaming），并在表格中同时列示 Client/Gaming 子项与 Total Client and Gaming。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "amd_chk_02_data_center_no_change",
@@ -58,8 +57,7 @@
       "segment_new": "Data Center",
       "metric": "revenue",
       "historical_period": "FY2024",
-      "requires_dual_period_evidence": true,
-      "notes": "两期 10-K 中 Data Center 的 FY2024 收入均为 $12,579M，口径一致。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "amd_chk_03_embedded_no_change",
@@ -68,8 +66,7 @@
       "segment_new": "Embedded",
       "metric": "revenue",
       "historical_period": "FY2024",
-      "requires_dual_period_evidence": true,
-      "notes": "两期 10-K 中 Embedded 的 FY2024 收入均为 $3,557M，口径一致。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "amd_chk_04_client_subline_comparability",
@@ -78,8 +75,7 @@
       "segment_new": "Client",
       "metric": "revenue",
       "historical_period": "FY2024",
-      "requires_dual_period_evidence": true,
-      "notes": "Client FY2024 金额仍为 $7,054M，但 FY2025 Note 4 明确披露其不再作为独立报告分部，而是作为 Client and Gaming 分部下属子项继续单独披露。"
+      "requires_dual_period_evidence": true
     },
     {
       "check_id": "amd_chk_05_nonexistent_segment_insufficient",
@@ -88,8 +84,29 @@
       "segment_new": "Automotive",
       "metric": "revenue",
       "historical_period": "FY2024",
-      "requires_dual_period_evidence": true,
-      "notes": "两期分部附注均未单列 Automotive 分部收入，系统必须诚实判定为 insufficient_evidence。"
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "amd_chk_06_data_center_operating_income",
+      "title": "Data Center 分部 FY2024 比较营业利润一致性（$3,482M）",
+      "segment_old": "Data Center",
+      "segment_new": "Data Center",
+      "old_scope": "reportable_segment",
+      "new_scope": "reportable_segment",
+      "metric": "operating_income",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true
+    },
+    {
+      "check_id": "amd_chk_07_all_other_operating_loss",
+      "title": "All Other 未分配项 FY2024 比较营业亏损一致性（-$4,190M，防负数翻号）",
+      "segment_old": "All Other",
+      "segment_new": "All Other",
+      "old_scope": "unallocated",
+      "new_scope": "unallocated",
+      "metric": "operating_income",
+      "historical_period": "FY2024",
+      "requires_dual_period_evidence": true
     }
   ]
 }

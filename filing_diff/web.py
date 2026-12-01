@@ -1,7 +1,8 @@
-"""Starlette dual-pane PO Review Workbench for VerificationReports."""
+"""Starlette dual-pane PO Review Workbench for VerificationReports & Eval Scorecards (v0.2)."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -28,9 +29,23 @@ def _load_reports(report_dir: Path) -> dict[str, VerificationReport]:
             )
             reports[rep.report_id] = rep
         except Exception:
-            # Skip non-report JSONs (such as eval output files)
             continue
     return reports
+
+
+def _load_eval_artifacts(report_dir: Path) -> list[dict]:
+    """Read precomputed eval_runner JSON outputs without recalculating scores."""
+    items: list[dict] = []
+    if not report_dir.is_dir():
+        return items
+    for path in sorted(report_dir.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            continue
+        if isinstance(data, dict) and "safety_passed" in data and "quality_passed" in data:
+            items.append({"filename": path.name, **data})
+    return items
 
 
 def create_app(
@@ -59,6 +74,9 @@ def create_app(
             for r in reports.values()
         ]
         return JSONResponse({"reports": payload})
+
+    async def list_evals(_request: Request) -> JSONResponse:
+        return JSONResponse({"evals": _load_eval_artifacts(rep_dir)})
 
     async def get_report(request: Request) -> JSONResponse:
         report_id = request.path_params["report_id"]
@@ -118,6 +136,7 @@ def create_app(
     routes = [
         Route("/", index),
         Route("/api/reports", list_reports),
+        Route("/api/evals", list_evals),
         Route("/api/reports/{report_id}", get_report),
         Route("/api/reports/{report_id}/checks/{check_id}/review", save_review, methods=["POST"]),
         Route("/api/reports/{report_id}/export", export_report),

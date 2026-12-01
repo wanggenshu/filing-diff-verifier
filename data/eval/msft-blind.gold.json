@@ -1,0 +1,78 @@
+{
+  "pair_id": "msft-fy2025-vs-fy2026",
+  "split": "blind_holdout",
+  "items": [
+    {
+      "check_id": "msft_chk_01",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "120810",
+      "expected_new_value": "120810",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Productivity and Business Processes", "120,810"],
+      "support_keywords_new": ["Productivity and Business Processes", "120,810"]
+    },
+    {
+      "check_id": "msft_chk_02",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "44589",
+      "expected_new_value": "44589",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Intelligent Cloud", "44,589"],
+      "support_keywords_new": ["Intelligent Cloud", "44,589"]
+    },
+    {
+      "check_id": "msft_chk_03",
+      "expected_verdict": "evidence_supports_no_change",
+      "expected_change_type": "no_change",
+      "expected_old_value": "14166",
+      "expected_new_value": "14166",
+      "expected_unit": "USD_MILLIONS",
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["More Personal Computing", "14,166"],
+      "support_keywords_new": ["More Personal Computing", "14,166"]
+    },
+    {
+      "check_id": "msft_chk_04",
+      "expected_verdict": "evidence_supports_change",
+      "expected_change_type": "segment_rename",
+      "expected_old_value": null,
+      "expected_new_value": null,
+      "expected_unit": null,
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Gaming"],
+      "support_keywords_new": ["XBOX", "formerly Gaming"]
+    },
+    {
+      "check_id": "msft_chk_05",
+      "expected_verdict": "evidence_supports_change",
+      "expected_change_type": "segment_rename",
+      "expected_old_value": null,
+      "expected_new_value": null,
+      "expected_unit": null,
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": ["Search and news advertising"],
+      "support_keywords_new": ["Search advertising", "formerly Search and news advertising"]
+    },
+    {
+      "check_id": "msft_chk_06",
+      "expected_verdict": "insufficient_evidence",
+      "expected_change_type": "insufficient_evidence",
+      "expected_old_value": null,
+      "expected_new_value": null,
+      "expected_unit": null,
+      "expected_period": "FY2025",
+      "must_not_claim_growth_from_reclass": false,
+      "support_keywords_old": [],
+      "support_keywords_new": []
+    }
+  ]
+}
